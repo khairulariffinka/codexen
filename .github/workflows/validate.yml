@@ -21,8 +21,11 @@ jobs:
       - name: Run validation script
         run: bash scripts/validate.sh
 
-      - name: Test install/update scripts (sandbox HOME)
+      - name: Test install/update/uninstall + doctor (sandbox HOME)
         run: bash tests/test-install.sh
+
+      - name: Test self-healing recovery paths (structural)
+        run: bash tests/test-self-healing.sh
 
       - name: Test context-monitor plugin (OpenCode v1 + v2 adapters)
         run: |
