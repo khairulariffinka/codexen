@@ -80,7 +80,7 @@ Check that files are in place:
 │   ├── audit.md      ← /audit
 │   ├── test.md       ← /test
 │   ├── commit.md     ← /commit
-│   └── ... (13 commands total)
+│   └── ... (14 commands total)
 └── opencode.json     ← Configuration
 ```
 

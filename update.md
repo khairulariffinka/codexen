@@ -23,7 +23,13 @@ To use, append after command: `"load update.md --dry-run"`
 
 ## Changelog
 
-### v0.10.1 (Current)
+### v0.11.0 (Current)
+- FIX: uninstall no longer deletes your own agents/skills/commands — new `uninstall.sh` removes only CodeXen files (unmodified ones; customised ones kept unless `--remove-custom`), cleans CodeXen settings out of `opencode.json`, keeps global-memory unless `--remove-memory`, backs up first
+- ADD: `/doctor` command + `scripts/doctor.sh` health check (OpenCode version, files, config, plugin, backups)
+- ADD: install/update record the installed version + file list (`.codexen-version`, `.codexen-manifest`); update shows `old → new` version
+- ADD: `validate.sh --installed` also checks agent permissions vs your `opencode.json`
+
+### v0.10.1
 - FIX: opencode.json merge now updates old CodeXen defaults you never changed (e.g. planner/security permissions) and removes retired keys (`instructions`); your own values still win
 
 ### v0.10.0
@@ -126,7 +132,7 @@ What the script does (covered by `tests/test-install.sh`):
 
 The script prompts on stdin. If you are running it for the user non-interactively, show them the conflict list from `--dry-run` first and ask which files to overwrite.
 
-After it finishes: tell the user to restart OpenCode, and run `bash ~/.config/opencode/scripts/validate.sh --installed`.
+After it finishes: tell the user to restart OpenCode, and run `bash ~/.config/opencode/scripts/doctor.sh` (or `/doctor`).
 
 ---
 
@@ -136,14 +142,14 @@ After it finishes: tell the user to restart OpenCode, and run `bash ~/.config/op
 |--------|-----------|
 | Update agents (compare first) | Copy 25 agents |
 | Update skills (compare first) | Copy 19 skills |
-| Update commands (compare first) | Copy 13 commands |
+| Update commands (compare first) | Copy 14 commands |
 | Update plugins | Copy context-monitor to plugins/ (removes old plugin/ copy) |
 | Update global-memory (missing files only) | Copy templates if missing |
 | Update opencode.json (if different) | Preserve user customizations |
 | Update memory templates (if empty) | Skip if exists |
-| Update validation script | Copy to ~/.config/opencode/scripts/ |
+| Update validation + doctor scripts | Copy to ~/.config/opencode/scripts/ |
 | **Preserves user's custom agents/skills** | Unchanged |
-| Update version | Mark as current |
+| Record version + file list | `.codexen-version`, `.codexen-manifest` (update shows old → new) |
 
 ---
 
@@ -159,60 +165,22 @@ In OpenCode:
 
 ## Version
 
-Current: **0.9.1**
+Current: **0.11.0**
 
 ---
 
 ## Troubleshooting
 
-If update doesn't work, manually run:
+1. Run the health check — it names each problem and the fix:
 
-```bash
-# Update OUR agents only, preserve user's custom agents
-for f in core/agents/*.md; do
-  agent_name=$(basename "$f")
-  if [ -f ~/.config/opencode/agents/"$agent_name" ]; then
-    if ! diff -q "$f" ~/.config/opencode/agents/"$agent_name" > /dev/null 2>&1; then
-      cp "$f" ~/.config/opencode/agents/"$agent_name" && echo "Updated: $agent_name"
-    fi
-  else
-    cp "$f" ~/.config/opencode/agents/ && echo "Added: $agent_name"
-  fi
-done
+   ```bash
+   bash ~/.config/opencode/scripts/doctor.sh      # or /doctor inside OpenCode
+   ```
 
-# Update OUR skills only, preserve user's custom skills
-for f in core/skills/*/*.md; do
-  skill_name=$(basename "$f")
-  skill_dir=$(dirname "$f" | xargs basename)
-  mkdir -p ~/.config/opencode/skills/"$skill_dir"
-  if [ -f ~/.config/opencode/skills/"$skill_dir"/"$skill_name" ]; then
-    if ! diff -q "$f" ~/.config/opencode/skills/"$skill_dir"/"$skill_name" > /dev/null 2>&1; then
-      cp "$f" ~/.config/opencode/skills/"$skill_dir"/"$skill_name" && echo "Updated: $skill_name"
-    fi
-  else
-    cp "$f" ~/.config/opencode/skills/"$skill_dir"/ && echo "Added: $skill_name"
-  fi
-done
+2. Preview what update would change: `bash update_script.sh --dry-run`
+3. Something went wrong? Every update makes a full backup first: `ls -d ~/.config/opencode.backup-*` — copy files back from there.
 
-# Compare and update opencode.json
-if [ -f ~/.config/opencode/opencode.json ]; then
-  if ! diff -q core/opencode.json ~/.config/opencode/opencode.json > /dev/null 2>&1; then
-    cp core/opencode.json ~/.config/opencode/opencode.json && echo "Updated opencode.json"
-  fi
-else
-  cp core/opencode.json ~/.config/opencode/opencode.json && echo "Copied opencode.json"
-fi
-
-# Copy missing global-memory templates
-for f in templates/global-memory/*; do
-  fname=$(basename "$f")
-  dest=~/.config/opencode/global-memory/"$fname"
-  if [ -f "$f" ] && [ ! -f "$dest" ]; then
-    cp "$f" "$dest" && echo "Added: $fname"
-  fi
-done
-[ ! -f ~/.config/opencode/global-memory/work-diary/diary-YYYY-MM.md ] && mkdir -p ~/.config/opencode/global-memory/work-diary && cp templates/global-memory/work-diary/diary-YYYY-MM.md ~/.config/opencode/global-memory/work-diary/ && echo "Added: work-diary/diary-YYYY-MM.md"
-```
+Do **not** copy files over by hand with `cp`: that overwrites your customised agents and your `opencode.json` settings. `update_script.sh` keeps them.
 
 ---
 
