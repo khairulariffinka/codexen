@@ -9,80 +9,70 @@
 When this file is loaded, AI must know:
 - User wants to uninstall/remove CodeXen
 - NOT just reading the file
-- AI must execute uninstall steps
+- AI must execute the uninstall steps below, using the tested script (`uninstall.sh`) — do **not** run `rm -rf` on OpenCode folders yourself
 
-## Confirm
+## What gets removed
 
-**Are you sure you want to uninstall CodeXen?**
+`uninstall.sh` removes **only what CodeXen installed**. Your own agents, skills, commands and plugins in `~/.config/opencode` stay.
 
-This will remove ALL CodeXen data:
-- All agents (24 files)
-- All skills (17 folders)
-- All commands (12 files)
-- Config (opencode.json)
-- Global memory (user profile, work diary, knowledge library)
+| Item | What happens |
+|------|--------------|
+| CodeXen agents, skills, commands, plugin, scripts (unmodified) | Removed |
+| CodeXen files you customised | Kept — unless you choose to remove them |
+| Your own agents / skills / commands / plugins | **Always kept** |
+| `opencode.json` | CodeXen agent entries and CodeXen default settings removed; your settings (model, provider, theme, your agents…) kept. Deleted only if nothing of yours is left |
+| `package.json` (plugin dependencies) | Removed only if it is CodeXen's unmodified file and no other plugin needs it |
+| Global memory (profile, work diary, lessons) | Kept — unless you choose to delete it |
 
-**Choose your option:**
+A full backup of `~/.config/opencode` is made first (`~/.config/opencode.backup-<date>`).
 
-- `confirm` - Proceed with complete uninstallation
-- `cancel` - Abort uninstallation
+## AI Execution
 
-```
-AI: Are you sure you want to uninstall CodeXen?
-     This will remove ALL agents, skills, and global memory.
+1. **Preview** (writes nothing) and show the user the result:
 
-     Type "confirm" to proceed or "cancel" to abort.
-```
+   ```bash
+   cd /path/to/codexen      # the cloned repo — if it is gone: git clone https://github.com/khairulariffinka/codexen.git
+   bash uninstall.sh --dry-run
+   ```
 
----
+2. **Ask the user** (one message):
+   - Proceed with uninstall? (`confirm` / `cancel`)
+   - If the preview listed customised CodeXen files: remove those too? (default: keep)
+   - Delete global memory (profile, work diary, lessons)? (default: keep)
 
-## Run Uninstall
+3. **Run** with the answers as flags (the script never asks again when run this way):
 
-When you load this file, run the following commands:
+   ```bash
+   bash uninstall.sh --yes [--remove-custom] [--remove-memory]
+   ```
 
-```bash
-# ============================================
-# Remove skills folder
-# ============================================
-rm -rf ~/.config/opencode/skills
+4. Tell the user to restart OpenCode and give them the backup folder path from the output.
 
-# ============================================
-# Remove agents folder
-# ============================================
-rm -rf ~/.config/opencode/agents
+## Options
 
-# ============================================
-# Remove commands folder
-# ============================================
-rm -rf ~/.config/opencode/commands
+| Option | Meaning |
+|--------|---------|
+| `--dry-run` | Show what would be removed, change nothing |
+| `--yes` | Skip the "Proceed?" question (after confirming in chat) |
+| `--remove-custom` | Also remove CodeXen files you customised |
+| `--remove-memory` | Also delete `global-memory/` |
 
-# ============================================
-# Remove global memory folder
-# ============================================
-rm -rf ~/.config/opencode/global-memory
-```
-
----
+Run in a terminal without flags, the script asks each question itself (Enter or no input = the safe answer: keep).
 
 ## Verify Uninstallation
 
-Restart terminal/CLI and type:
+Restart OpenCode and type:
 
 ```
 codexen
 ```
 
-If you get "Agent not found" or error - uninstall successful!
+If you get "Agent not found", uninstall was successful. If you kept a customised `codexen.md`, the agent is still there by design.
 
 ---
 
 ## Notes
 
-This will remove everything CodeXen installed:
-- Skills folder: 19 skills
-- Agents folder: 25 agents
-- Commands folder: 13 commands
-- Config: opencode.json
-- Global memory folder: user profile, work diary, knowledge library
-
-**After uninstall, you will need to run the setup again to use CodeXen.**
+- Nothing is lost for good: everything is in the backup folder.
+- **After uninstall, run the setup again (`load install.md`) to use CodeXen.**
+- Tested by `tests/test-install.sh` (your files kept, customised files, older releases, JSONC config, dry-run).

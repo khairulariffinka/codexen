@@ -6,6 +6,25 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 
 ---
 
+## [0.11.0] - 2026-12-23
+
+Safe uninstall, a health check, and an install record.
+
+### Fixed
+- **Uninstall deleted your own files**: `uninstall.md` ran `rm -rf` on the whole `agents/`, `skills/` and `commands/` folders, so agents, skills and commands you wrote yourself were deleted with CodeXen's. It also left the context-monitor plugin, `package.json`, the scripts and CodeXen's `opencode.json` settings behind. New `uninstall.sh` removes only CodeXen files: unmodified ones (current or any earlier release, matched against git history) go; files you customised are kept unless `--remove-custom`; `opencode.json` loses only CodeXen agent entries (for agents whose file is gone) and values still equal to a CodeXen default (model/provider/theme never touched; file deleted only if nothing of yours is left); `package.json` goes only if unmodified and no other plugin is left; `global-memory/` is kept unless `--remove-memory`. Full backup first; `--dry-run`; `--yes` for running it after confirming in chat. Works on bash 3.2 (macOS)
+- Docs counts the consistency check missed: `uninstall.md` said 24 agents / 17 skills / 12 commands, `ARCHITECTURE.md` "Slash Commands (12 total)" without `/goal`, `update.md` "Current: **0.9.1**"
+- `update.md` Troubleshooting suggested a manual `cp` loop that overwrote customised agents and `opencode.json`; it now points to `doctor.sh`, `--dry-run` and the backups
+
+### Added
+- **`/doctor` + `scripts/doctor.sh`** (installed to `~/.config/opencode/scripts/`): read-only health check — OpenCode version (>= 1.18.29), node, git, installed version, missing CodeXen files, `codexen` agent + orchestration skill, `opencode.json` valid and every CodeXen agent registered, retired `instructions` key, plugin present and loaded once, global-memory, old backups piling up, plus `validate.sh --installed`. Exit 1 on any ❌
+- **Install record**: install/update write `.codexen-version` and `.codexen-manifest` (CodeXen files installed); update/install print `CodeXen 0.10.1 → 0.11.0`. Used by doctor and uninstall (files from older releases that the repo no longer ships are still found)
+- `validate.sh --installed` now checks agent `.md` permissions vs your `opencode.json` (mismatches only; JSONC skipped) and honours `OC_DIR`
+- `validate.sh` docs check catches more wording: "agents (24 files)", "skills (17 folders)", "Commands (12 total)", "Current: **x.y.z**"; version strings also checked in `uninstall.md` and `setup-guide.md`
+- CI runs `tests/test-self-healing.sh` (it existed but never ran)
+- Tests: install 103 (version stamp, manifest, doctor healthy/broken/read-only/pre-0.11, uninstall keeps your files, customised files, `--remove-custom`, full removal, older release via git history, JSONC, dry-run, cancel without input)
+
+---
+
 ## [0.10.1] - 2026-10-12
 
 ### Fixed

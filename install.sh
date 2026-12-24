@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# Install script for CodeXen v0.10.1
+# Install script for CodeXen v0.11.0
 # Usage: bash install.sh [--dry-run]
 #
 # Conflict defaults:
@@ -20,6 +20,9 @@ fi
 
 # shellcheck source=scripts/common.sh
 source "$SCRIPT_DIR/scripts/common.sh"
+
+show_version_change
+echo ""
 
 # Backup before touching anything
 backup_config
@@ -78,8 +81,12 @@ copy_file "$SCRIPT_DIR/templates/global-memory/work-diary/diary-YYYY-MM.md" \
   "$OC_DIR/global-memory/work-diary/diary-YYYY-MM.md" "work-diary/diary-YYYY-MM.md" keep
 
 echo ""
-echo "=== Installing Validation Script ==="
+echo "=== Installing Scripts ==="
 copy_file "$SCRIPT_DIR/scripts/validate.sh" "$OC_DIR/scripts/validate.sh" "validate.sh" overwrite
+copy_file "$SCRIPT_DIR/scripts/doctor.sh" "$OC_DIR/scripts/doctor.sh" "doctor.sh" overwrite
+
+echo ""
+write_install_record
 
 echo ""
 if [ "$DRY_RUN" = true ]; then

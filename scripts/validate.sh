@@ -13,7 +13,7 @@ FAIL=0
 #   --installed: validate ~/.config/opencode/ installed files
 
 if [ "${1:-}" = "--installed" ]; then
-  ROOT="$HOME/.config/opencode"
+  ROOT="${OC_DIR:-$HOME/.config/opencode}"
   AGENTS_DIR="$ROOT/agents"
   SKILLS_DIR="$ROOT/skills"
   echo "🔍 Validating installed config: $ROOT"
@@ -300,15 +300,22 @@ if [ "${1:-}" != "--installed" ]; then
   fi
 fi
 
-# ── 13. Agent .md permissions match opencode.json (repo only) ──
+# ── 13. Agent .md permissions match opencode.json ──
 # OpenCode merges both; if they disagree, which one wins is not obvious to users.
-if [ "${1:-}" != "--installed" ]; then
+# Installed mode: only mismatches count (your own agents need no opencode.json entry).
+if [ "${1:-}" = "--installed" ]; then perm_cfg="$ROOT/opencode.json"; else perm_cfg="$ROOT/core/opencode.json"; fi
+if [ ! -f "$perm_cfg" ]; then
+  echo "── Agent Permissions: .md vs opencode.json ──"
+  check "opencode.json found ($perm_cfg)" "fail"
+else
   echo "── Agent Permissions: .md vs opencode.json ──"
   if command -v node >/dev/null 2>&1; then
-    perm_diff=$(node - "$ROOT" <<'NODE'
+    perm_diff=$(node - "$perm_cfg" "$AGENTS_DIR" "${1:-}" <<'NODE'
 const fs = require("fs"), path = require("path")
-const root = process.argv[2]
-const cfg = JSON.parse(fs.readFileSync(path.join(root, "core/opencode.json"), "utf8"))
+const [cfgFile, agentsDir, mode] = process.argv.slice(2)
+const installed = mode === "--installed"
+let cfg
+try { cfg = JSON.parse(fs.readFileSync(cfgFile, "utf8")) } catch { console.log("SKIP"); process.exit(0) }
 const norm = (v) => (v && typeof v === "object" && Object.keys(v).length === 1 && "*" in v) ? v["*"] : v
 const flat = (v) => typeof norm(v) === "string" ? norm(v) : JSON.stringify(norm(v))
 function frontmatter(file) {
@@ -327,16 +334,18 @@ function frontmatter(file) {
   return out
 }
 const issues = []
-for (const f of fs.readdirSync(path.join(root, "core/agents")).filter((f) => f.endsWith(".md"))) {
+for (const f of fs.readdirSync(agentsDir).filter((f) => f.endsWith(".md"))) {
   const name = f.slice(0, -3)
-  if (!cfg.agent || !cfg.agent[name]) { issues.push(`${name}: not registered in opencode.json`); continue }
-  const md = frontmatter(path.join(root, "core/agents", f)), js = cfg.agent[name].permission || {}
+  if (!cfg.agent || !cfg.agent[name]) { if (!installed) issues.push(`${name}: not registered in opencode.json`); continue }
+  const md = frontmatter(path.join(agentsDir, f)), js = cfg.agent[name].permission || {}
   for (const k of Object.keys(md)) if (k in js && flat(md[k]) !== flat(js[k])) issues.push(`${name}.${k}: md=${flat(md[k])} json=${flat(js[k])}`)
 }
 console.log(issues.join("\n"))
 NODE
 )
-    if [ -z "$perm_diff" ]; then
+    if [ "$perm_diff" = "SKIP" ]; then
+      yellow "  ⚠️  opencode.json is not plain JSON (comments?) — skipped permission check"
+    elif [ -z "$perm_diff" ]; then
       check "Agent .md permissions match opencode.json" "pass"
     else
       check "Agent .md vs opencode.json permission mismatch: $(echo "$perm_diff" | tr '\n' ';')" "fail"
@@ -399,9 +408,9 @@ const want = [
   ["CHANGELOG.md", new RegExp(`^## \\[${V.replace(/\./g, "\\.")}\\]`, "m"), "top entry"],
 ]
 for (const [f, re, what] of want) if (!re.test(rd(f) || "")) issues.push(`${f}: ${what} does not say ${V}`)
-for (const f of ["README.md", "install.md", "update.md"]) {
+for (const f of ["README.md", "install.md", "update.md", "uninstall.md", "setup-guide.md"]) {
   const t = rd(f) || ""
-  for (const m of t.matchAll(/CodeXen v(\d+\.\d+\.\d+)|### v(\d+\.\d+\.\d+) \(Current\)/g)) { const got = m[1] || m[2]; if (got !== V) issues.push(`${f}: says ${m[0]} but VERSION.yaml is ${V}`) }
+  for (const m of t.matchAll(/CodeXen v(\d+\.\d+\.\d+)|### v(\d+\.\d+\.\d+) \(Current\)|Current:\s*\*{0,2}v?(\d+\.\d+\.\d+)/g)) { const got = m[1] || m[2] || m[3]; if (got !== V) issues.push(`${f}: says ${m[0]} but VERSION.yaml is ${V}`) }
 }
 
 // Count claims in current-state docs (history sections skipped)
@@ -421,6 +430,13 @@ const claims = [
   [/\b(\d+)\s+subagents?\b(?!\s+(?:dispatch|call|run|per))/gi, "subagents"], [/\b(\d+)\s+(?:AI\s+)?agents?\b(?!-)/gi, "agents"],
   [/\b(\d+)\s+agent definitions\b/gi, "agents"], [/\b(\d+)\s+skills?\b(?!-)/gi, "skills"],
   [/\b(\d+)\s+(?:slash\s+|custom\s+)?commands?\b(?!-)/gi, "commands"],
+  // "All agents (24 files)", "skills (17 folders)", "24 agent files"
+  [/\bagents?\s*\((\d+)\s+(?:files?|agents?)\)/gi, "agents"], [/\bskills?\s*\((\d+)\s+(?:folders?|files?|skills?)\)/gi, "skills"],
+  [/\bcommands?\s*\((\d+)\s+(?:files?|commands?)\)/gi, "commands"],
+  [/\b(\d+)\s+agent\s+(?:\.md\s+)?files\b/gi, "agents"], [/\b(\d+)\s+skill\s+(?:folders|files)\b/gi, "skills"],
+  [/\b(\d+)\s+command\s+files\b/gi, "commands"],
+  // "Slash Commands (12 total)"
+  [/\bagents?\s*\((\d+)\s+total\)/gi, "agents"], [/\bskills?\s*\((\d+)\s+total\)/gi, "skills"], [/\bcommands?\s*\((\d+)\s+total\)/gi, "commands"],
 ]
 for (const f of files) {
   const t = rd(f); if (t == null) continue
