@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# Update script for CodeXen v0.10.1
+# Update script for CodeXen v0.11.0
 # Usage: bash update_script.sh [--dry-run]
 #
 # Conflict defaults:
@@ -25,6 +25,7 @@ fi
 source "$SCRIPT_DIR/scripts/common.sh"
 
 echo "=== Updating CodeXen ==="
+show_version_change
 backup_config
 echo ""
 
@@ -79,8 +80,12 @@ if [ -f templates/global-memory/work-diary/diary-YYYY-MM.md ]; then
 fi
 
 echo ""
-echo "=== Validation Script ==="
+echo "=== Scripts ==="
 copy_file scripts/validate.sh "$OC_DIR/scripts/validate.sh" "validate.sh" prompt
+copy_file scripts/doctor.sh "$OC_DIR/scripts/doctor.sh" "doctor.sh" prompt
+
+echo ""
+write_install_record
 
 count() { find "$1" -maxdepth "$2" -name "$3" 2>/dev/null | wc -l; }
 echo ""

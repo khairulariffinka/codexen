@@ -21,7 +21,13 @@ That's it!
 
 ## Changelog
 
-### v0.10.1 (Current)
+### v0.11.0 (Current)
+- FIX: uninstall no longer deletes your own agents/skills/commands — new `uninstall.sh` removes only CodeXen files (unmodified ones; customised ones kept unless `--remove-custom`), cleans CodeXen settings out of `opencode.json`, keeps global-memory unless `--remove-memory`, backs up first
+- ADD: `/doctor` command + `scripts/doctor.sh` health check (OpenCode version, files, config, plugin, backups)
+- ADD: install/update record the installed version + file list (`.codexen-version`, `.codexen-manifest`); update shows `old → new` version
+- ADD: `validate.sh --installed` also checks agent permissions vs your `opencode.json`
+
+### v0.10.1
 - FIX: opencode.json merge now updates old CodeXen defaults you never changed (e.g. planner/security permissions) and removes retired keys (`instructions`); your own values still win
 
 ### v0.10.0
@@ -278,10 +284,11 @@ Next steps:
 |--------|---------|
 | Copies 25 agents (with conflict resolution) | `~/.config/opencode/agents/` |
 | Copies 19 skills (with conflict resolution) | `~/.config/opencode/skills/` |
-| Copies 13 commands (with conflict resolution) | `~/.config/opencode/commands/` |
+| Copies 14 commands (with conflict resolution) | `~/.config/opencode/commands/` |
 | Copies opencode.json (with merge option) | `~/.config/opencode/opencode.json` |
 | Creates memory templates (missing files only) | `~/.config/opencode/global-memory/` |
-| Copies validation script | `~/.config/opencode/scripts/validate.sh` |
+| Copies validation + doctor scripts | `~/.config/opencode/scripts/` |
+| Records installed version + file list | `~/.config/opencode/.codexen-version`, `.codexen-manifest` |
 | **Preserves user's custom agents/skills** | Unchanged |
 
 ---

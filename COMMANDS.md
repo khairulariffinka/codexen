@@ -96,6 +96,7 @@ CodeXen provides slash commands that work directly in OpenCode's TUI. Type `/` f
 | `/docker` | Setup Docker configuration | `/docker` |
 | `/context` | Context usage + token breakdown | `/context` |
 | `/goal` | Set / show / clear a goal the agent must meet before stopping | `/goal "all tests pass"` · `/goal` · `/goal clear` |
+| `/doctor` | Health check: OpenCode version, CodeXen files, config, plugin (read-only) | `/doctor` |
 
 ### OpenCode Built-in Commands
 
