@@ -2,11 +2,11 @@
 
 **Turn OpenCode into a full dev team — 25 agents, auto-memory, context monitoring, self-healing. Just tell it what to build.**
 
-![Version](https://img.shields.io/badge/version-0.10.1-blue)
+![Version](https://img.shields.io/badge/version-0.11.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Agents](https://img.shields.io/badge/agents-25-blue)
 ![Skills](https://img.shields.io/badge/skills-19-blue)
-![Commands](https://img.shields.io/badge/commands-13-blue)
+![Commands](https://img.shields.io/badge/commands-14-blue)
 
 > 25 AI agents that handle planning, coding, auditing, and deployment. Zero config. Just install and go.
 
@@ -156,7 +156,8 @@ core/commands/
 ├── refactor.md       # /refactor → Refactor with SOLID
 ├── docker.md         # /docker → Setup Docker config
 ├── context.md        # /context → Context usage + token breakdown
-└── goal.md           # /goal → Set a goal the agent must meet before stopping
+├── goal.md           # /goal → Set a goal the agent must meet before stopping
+└── doctor.md         # /doctor → Health check of the installed CodeXen
 ```
 
 ---
@@ -186,10 +187,10 @@ Cross-project memory that follows you:
 
 ### OpenCode Native Integration
 
-CodeXen v0.10.1 is fully optimized for OpenCode:
+CodeXen v0.11.0 is fully optimized for OpenCode:
 - **Agent system**: All 25 agents with fine-grained permissions
 - **Skill system**: All 19 skills with `SKILL.md` format and valid frontmatter
-- **Custom commands**: 13 slash commands for common workflows
+- **Custom commands**: 14 slash commands for common workflows
 - **Permission system**: Role-based permissions per agent (coders get edit, auditors are read-only)
 - **Subagent routing**: Defined in `opencode.json` with `mode` and `hidden` flags
 - **LSP integration**: Language server protocol for code intelligence
@@ -206,10 +207,10 @@ codexen/
 ├── core/
 │   ├── agents/            # 25 agents (Markdown format)
 │   ├── skills/            # 19 skills (SKILL.md format)
-│   ├── commands/          # 13 slash commands (Markdown format)
+│   ├── commands/          # 14 slash commands (Markdown format)
 │   └── opencode.json      # Agent configuration
 ├── templates/             # Global memory templates
-├── scripts/               # Validation scripts
+├── scripts/               # validate.sh, doctor.sh (health check)
 └── VERSION.yaml            # Version tracking
 ```
 
@@ -220,6 +221,9 @@ codexen/
 1. Clone or download this repository
 2. Run: `load install.md`
 3. Restart OpenCode
+4. Check: `/doctor` (health check)
+
+To remove CodeXen later: `load uninstall.md` — it removes only CodeXen's files and keeps your own agents, skills and commands.
 
 ### OpenCode v1 and v2
 

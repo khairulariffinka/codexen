@@ -115,7 +115,7 @@ Documentation of the project structure and design decisions.
 │  3. Update primary agent (preserves name + mode)         │
 │  4. Update 24 subagents (with conflict resolution)       │
 │  5. Update 19 skills (with conflict resolution)          │
-│  6. Update 13 commands + context-monitor plugin          │
+│  6. Update 14 commands + context-monitor plugin          │
 │  7. Merge/preserve opencode.json                        │
 │  8. Done!                                               │
 └─────────────────────────────────────────────────────────────┘
@@ -161,7 +161,7 @@ Target dirs under `~/.config/opencode/`: `agents/`, `skills/`, `commands/`, `plu
 
 ## Project Overview
 
-CodeXen is an AI coding assistant for OpenCode with 25 agents (1 primary `codexen` + 24 specialized subagents), 19 skills, 13 slash commands, and a context-monitor plugin to handle software development tasks.
+CodeXen is an AI coding assistant for OpenCode with 25 agents (1 primary `codexen` + 24 specialized subagents), 19 skills, 14 slash commands, and a context-monitor plugin to handle software development tasks.
 
 ## Directory Structure
 
@@ -196,9 +196,9 @@ codexen/
 │   │   ├── brs/SKILL.md
 │   │   └── ... (10 more)
 │   │
-│   ├── commands/              # 13 slash commands (/audit, /brs, /commit,
-│   │                          #   /context, /docker, /lint, /plan, /refactor,
-│   │                          #   /review, /sds, /srs, /test)
+│   ├── commands/              # 14 slash commands (/audit, /brs, /commit,
+│   │                          #   /context, /docker, /doctor, /goal, /lint,
+│   │                          #   /plan, /refactor, /review, /sds, /srs, /test)
 │   │
 │   ├── .opencode/plugins/
 │   │   └── context-monitor.ts # Context usage monitor (OpenCode v1 + v2)
@@ -266,10 +266,10 @@ The main orchestrator (default: `codexen`, user-renameable). Handles:
 | **setup-profile** | Interactive wizard to configure user profile for global memory |
 | **srs** | Software Requirements Specification: maps business needs to functional requirements |
 
-## Slash Commands (12 total)
+## Slash Commands (14 total)
 
 Defined in `core/commands/*.md`, installed to `~/.config/opencode/commands/`:
-`/audit`, `/brs`, `/commit`, `/context`, `/docker`, `/lint`, `/plan`, `/refactor`, `/review`, `/sds`, `/srs`, `/test`.
+`/audit`, `/brs`, `/commit`, `/context`, `/docker`, `/doctor`, `/goal`, `/lint`, `/plan`, `/refactor`, `/review`, `/sds`, `/srs`, `/test`.
 
 ## Orchestration Model (Handoffs)
 

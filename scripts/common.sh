@@ -96,6 +96,18 @@ is_pristine() {
   git -C "$repo" log --all --format= --raw --no-abbrev -- "$rel" 2>/dev/null | grep " $h " >/dev/null
 }
 
+# git_file_history <repo> <rel> <outdir>
+# Writes every version of <rel> found in the repo's git history to <outdir>/<n>.json
+git_file_history() {
+  local repo="$1" rel="$2" out="$3" commit n=0
+  while read -r commit; do
+    [ -n "$commit" ] || continue
+    git -C "$repo" show "$commit:$rel" >"$out/$n.json" 2>/dev/null || rm -f "$out/$n.json"
+    n=$((n + 1))
+  done < <(git -C "$repo" log --all --format=%H -- "$rel" 2>/dev/null)
+  return 0
+}
+
 # json_refresh_defaults <codexen.json> <user.json>
 # Before a user-wins merge: any value in the user's file that equals the value an
 # earlier CodeXen release had at the same path (git history of <codexen.json>) was
@@ -106,7 +118,7 @@ is_pristine() {
 # Needs git history + node; otherwise does nothing (plain merge still runs).
 CODEXEN_RETIRED_KEYS="${CODEXEN_RETIRED_KEYS:-instructions}"
 json_refresh_defaults() {
-  local src="$1" dest="$2" repo rel hist commit n=0
+  local src="$1" dest="$2" repo rel hist
   command -v git >/dev/null 2>&1 && command -v node >/dev/null 2>&1 || return 0
   repo="${SCRIPT_DIR:-$(pwd)}"
   git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || return 0
@@ -116,11 +128,7 @@ json_refresh_defaults() {
     *) rel="$src" ;;
   esac
   hist=$(mktemp -d) || return 0
-  while read -r commit; do
-    [ -n "$commit" ] || continue
-    git -C "$repo" show "$commit:$rel" >"$hist/$n.json" 2>/dev/null || rm -f "$hist/$n.json"
-    n=$((n + 1))
-  done < <(git -C "$repo" log --all --format=%H -- "$rel" 2>/dev/null)
+  git_file_history "$repo" "$rel" "$hist"
   RETIRED="$CODEXEN_RETIRED_KEYS" node - "$src" "$dest" "$hist" <<'NODE' || true
 const fs = require("fs"), path = require("path")
 const [src, dest, dir] = process.argv.slice(2)
@@ -270,4 +278,62 @@ backup_config() {
   local dest="$base"
   while [ -e "$dest" ]; do dest="$base-$n"; n=$((n + 1)); done
   cp -r "$OC_DIR" "$dest" && echo "Backup created: $dest"
+}
+
+# ── Install record (v0.11+) ─────────────────────────────────────────────
+# $OC_DIR/.codexen-version  : installed CodeXen version (one line)
+# $OC_DIR/.codexen-manifest : CodeXen files installed, paths relative to $OC_DIR
+# Used by update (shows old → new version), doctor.sh and uninstall.sh.
+
+# codexen_version: version of the CodeXen repo this script runs from
+codexen_version() {
+  sed -n 's/^version:[[:space:]]*//p' "${SCRIPT_DIR:-.}/VERSION.yaml" 2>/dev/null | head -1
+}
+
+# installed_version: version recorded at the last install/update ("" if none)
+installed_version() {
+  [ -f "$OC_DIR/.codexen-version" ] && head -1 "$OC_DIR/.codexen-version" || true
+}
+
+# codexen_files: prints "<repo-relative src>\t<OC_DIR-relative dest>" for every
+# file CodeXen installs (agents, skills, commands, plugins, scripts).
+# Single source of truth for the manifest and uninstall.sh.
+codexen_files() {
+  local repo="${SCRIPT_DIR:-.}" f
+  for f in "$repo"/core/agents/*.md; do if [ -f "$f" ]; then printf '%s\t%s\n' "core/agents/${f##*/}" "agents/${f##*/}"; fi; done
+  for f in "$repo"/core/skills/*/*.md; do
+    [ -f "$f" ] || continue
+    local d; d=$(basename "$(dirname "$f")")
+    printf '%s\t%s\n' "core/skills/$d/${f##*/}" "skills/$d/${f##*/}"
+  done
+  for f in "$repo"/core/commands/*.md; do if [ -f "$f" ]; then printf '%s\t%s\n' "core/commands/${f##*/}" "commands/${f##*/}"; fi; done
+  for f in "$repo"/core/.opencode/plugins/*.ts; do if [ -f "$f" ]; then printf '%s\t%s\n' "core/.opencode/plugins/${f##*/}" "plugins/${f##*/}"; fi; done
+  for f in validate.sh doctor.sh; do if [ -f "$repo/scripts/$f" ]; then printf '%s\t%s\n' "scripts/$f" "scripts/$f"; fi; done
+  return 0
+}
+
+# write_install_record: stamp version + manifest of the CodeXen files now present
+write_install_record() {
+  [ "$DRY_RUN" = true ] && return 0
+  [ -d "$OC_DIR" ] || return 0
+  local src rel v
+  v=$(codexen_version)
+  if [ -n "$v" ]; then echo "$v" >"$OC_DIR/.codexen-version"; fi
+  while IFS=$'\t' read -r src rel; do
+    if [ -f "$OC_DIR/$rel" ]; then echo "$rel"; fi
+  done < <(codexen_files) >"$OC_DIR/.codexen-manifest"
+  echo "Recorded: CodeXen ${v:-?} ($(wc -l <"$OC_DIR/.codexen-manifest" | tr -d ' ') files) in .codexen-version / .codexen-manifest"
+}
+
+# show_version_change: "CodeXen 0.10.1 → 0.11.0" (or "not recorded" for pre-0.11 installs)
+show_version_change() {
+  local old new
+  old=$(installed_version); new=$(codexen_version)
+  if [ -n "$old" ]; then
+    echo "CodeXen ${old} → ${new:-?}"
+  elif [ -d "$OC_DIR/agents" ] && [ -f "$OC_DIR/agents/codexen.md" ]; then
+    echo "CodeXen (installed version not recorded — pre-0.11) → ${new:-?}"
+  else
+    echo "CodeXen ${new:-?} (new install)"
+  fi
 }
